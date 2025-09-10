@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch, MagicMock
-from utils.gmail_utils import authenticate_gmail, fetch_recent_emails
+from src.utils.gmail_utils import authenticate_gmail, fetch_recent_emails
 
 class TestGmailUtils(unittest.TestCase):
 
