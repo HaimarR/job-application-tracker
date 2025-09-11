@@ -25,7 +25,12 @@ def main():
     )
 
     # === Step 4: Fetch recent emails ===
-    emails = fetch_recent_emails(gmail_service, config["email_search_query"])
+    emails = fetch_recent_emails(
+        gmail_service,
+        queries=config["email_search_queries"],
+        exclusions=config["base_exclusions"],
+        newer_than_days=14
+    )
 
     emails_to_parse = []
     for email in emails:

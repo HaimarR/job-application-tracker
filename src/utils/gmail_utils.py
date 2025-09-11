@@ -27,7 +27,29 @@ def authenticate_gmail(credentials_path='credentials.json', token_path='token.js
     return build('gmail', 'v1', credentials=creds)
 
 
-def fetch_recent_emails(service, query):
-    results = service.users().messages().list(userId='me', q=query).execute()
-    messages = results.get('messages', [])
-    return [service.users().messages().get(userId='me', id=msg['id']).execute() for msg in messages]
+def fetch_recent_emails(service, queries, exclusions="", newer_than_days=14):
+    """
+    Fetch recent emails matching multiple queries, excluding duplicates.
+    
+    Args:
+        service: Gmail API service instance.
+        queries: List of query strings.
+        exclusions: String of Gmail search exclusions (e.g., -from, -subject, etc.).
+        newer_than_days: Number of days to look back.
+    
+    Returns:
+        List of unique Gmail messages.
+    """
+    all_messages = {}
+    for q in queries:
+        full_query = f"({q}) {exclusions} newer_than:{newer_than_days}d"
+        results = service.users().messages().list(userId='me', q=full_query).execute()
+        messages = results.get('messages', [])
+        for msg in messages:
+            # Use message ID to deduplicate
+            all_messages[msg['id']] = msg
+    
+    # Fetch full messages
+    return [service.users().messages().get(userId='me', id=msg_id).execute()
+            for msg_id in all_messages]
+
