@@ -63,13 +63,23 @@ def preprocess_email(subject, html_body):
 
 
 def extract_json_array(output_text):
-    # Match first [...] block
-    match = re.search(r'(\[.*\])', output_text, re.DOTALL)
-    if match:
+    # Try to find JSON array first
+    array_match = re.search(r'(\[.*\])', output_text, re.DOTALL)
+    if array_match:
         try:
-            return json.loads(match.group(1))
+            return json.loads(array_match.group(1))
         except json.JSONDecodeError:
             return []
+
+    # If not an array, try to find a single JSON object
+    object_match = re.search(r'(\{.*\})', output_text, re.DOTALL)
+    if object_match:
+        try:
+            return [json.loads(object_match.group(1))]  # wrap single object in a list
+        except json.JSONDecodeError:
+            return []
+
+    # Nothing matched
     return []
 
 

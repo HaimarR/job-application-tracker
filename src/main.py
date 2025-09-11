@@ -104,7 +104,11 @@ def main():
             log_file.write(output_text + "\n\n")
 
         # === Parse the JSON array from Ollama output ===
-        parsed = extract_json_array(output_text)
+        parsed = []
+        result = extract_json_array(output_text)
+        if result:
+            parsed.append(result)
+
 
         # Default values for missing fields
         for item in parsed:
