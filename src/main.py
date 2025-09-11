@@ -29,7 +29,7 @@ def main():
         gmail_service,
         queries=config["email_search_queries"],
         exclusions=config["base_exclusions"],
-        newer_than_days=14
+        newer_than_days=21
     )
 
     emails_to_parse = []
@@ -57,6 +57,11 @@ def main():
         return
 
     print(f"Fetched {len(emails_to_parse)} emails to parse.")
+
+    # with open("fetched_emails.txt", "w", encoding="utf-8") as testfile:
+    #     for email in emails_to_parse:
+    #         clean_email = preprocess_email(email["subject"], email["body"])
+    #         testfile.write(f"{clean_email}\n")
 
     results = []
 
