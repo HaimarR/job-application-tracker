@@ -14,3 +14,7 @@ venv/
 # Credentials
 *credentials.json
 *config.json
+token.json
+*.json
+
+*.txt
