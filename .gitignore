@@ -12,9 +12,8 @@ venv/
 .vscode/
 
 # Credentials
-*credentials.json
-*config.json
-*token.json
-*.json
+config/*
 
-*.txt
+# Output
+output/*
+

@@ -1,0 +1,12 @@
+{
+  "email_search_queries": [
+    "thanks applying",
+    "thank applying",
+    "thanks application",
+    "thank application",
+    "your application",
+    "subject:(your application)",
+    "subject:(sent application)"
+  ],
+  "base_exclusions": "-subject:(test) -subject:(forget) -subject:(survey) -subject:(hello) -subject:(posted) -subject:(apply) -subject:(identity) -subject:(match) -subject:(alert) -from:benjamin.gardner@lensa.com -from:no-reply@indeed.com -from:mailer@jobleads.com -from:jobalerts-noreply@linkedin.com -from:@lensa.com -from:@rit.edu -from:@g.rit.edu -from:@startupgrind.com"
+}

@@ -6,38 +6,46 @@ from utils.notion_utils import add_to_notion
 from utils.gmail_utils import authenticate_gmail, fetch_recent_emails
 from utils.email_parser import preprocess_email, extract_json_array
 
+INPUT_FOLDER = "input/"
+OUTPUT_FOLDER = "output/"
+CREDENTIALS_FOLDER = "config/"
 OLLAMA_OUTPUT_FILE = "ollama_output.txt"
-
 
 def main():
     print("=== Starting Pipeline ===")
 
     # === Step 1: Load config ===
-    print("[1/7] Loading configuration file...", end="")
-    with open("config.json") as f:
-        config = json.load(f)
+    print("[1/8] Loading configuration file...", end="")
+    with open(f"{CREDENTIALS_FOLDER}config.json") as c:
+        config = json.load(c)
     print(" done!")
 
     # === Step 2: Clear previous Ollama output file ===
-    print("[2/7] Cleaning up old logs...", end="")
+    print("[2/8] Cleaning up old logs...", end="")
     if os.path.exists(OLLAMA_OUTPUT_FILE):
         os.remove(OLLAMA_OUTPUT_FILE)
     print(" done!")
 
     # === Step 3: Authenticate Gmail ===
-    print("[3/7] Authenticating with Gmail...", end="")
+    print("[3/8] Authenticating with Gmail...", end="")
     gmail_service = authenticate_gmail(
         credentials_path=config["gmail_credentials"],
         token_path=config["gmail_token"]
     )
     print(" success!")
 
-    # === Step 4: Fetch recent emails ===
-    print("[4/7] Fetching recent emails based on search queries...", end="")
+    # === Step 4: Load query ===
+    print("[4/8] Loading configuration file...", end="")
+    with open(f"{INPUT_FOLDER}gmail_query.json") as q:
+        gmail_query = json.load(q)
+    print(" done!")
+
+    # === Step 5: Fetch recent emails ===
+    print("[5/8] Fetching recent emails based on search queries...", end="")
     emails = fetch_recent_emails(
         gmail_service,
-        queries=config["email_search_queries"],
-        exclusions=config["base_exclusions"],
+        queries=gmail_query["email_search_queries"],
+        exclusions=gmail_query["base_exclusions"],
         newer_than_days=21
     )
 
@@ -74,8 +82,8 @@ def main():
 
     results = []
 
-    # === Step 5: Process emails with Ollama ===
-    print("[5/7] Processing emails with Ollama...")
+    # === Step 6: Process emails with Ollama ===
+    print("[6/8] Processing emails with Ollama...")
     for idx, email in enumerate(emails_to_parse, start=1):
         print(f"\n  → Processing email {idx}/{len(emails_to_parse)}")
 
@@ -86,7 +94,7 @@ def main():
 
         # Load prompt template
         print("    - Loading prompt template...", end="")
-        with open("email_parse_prompt.txt") as f:
+        with open(f"{INPUT_FOLDER}email_parse_prompt.txt") as f:
             prompt_template = f.read()
         print(" done!")
 
@@ -135,8 +143,8 @@ def main():
             log_file.write(output_text + "\n\n")
         print(" done!")
 
-    # === Step 6: Send data to Notion ===
-    print("\n[6/7] Sending parsed results to Notion...")
+    # === Step 7: Send data to Notion ===
+    print("\n[7/8] Sending parsed results to Notion...")
     for idx, result in enumerate(results, start=1):
         print(f"  → Sending record {idx}/{len(results)} to Notion...")
 
@@ -168,9 +176,9 @@ def main():
         else:
             print(f"    Failed to create page. Response: {status} - {response}")
 
-    # === Step 7: Save final parsed results ===
-    print("\n[7/7] Saving parsed results locally...", end="")
-    with open("final_parsed_results.json", "w", encoding="utf-8") as out_file:
+    # === Step 8: Save final parsed results ===
+    print("\n[8/8] Saving parsed results locally...", end="")
+    with open(f"{OUTPUT_FOLDER}final_parsed_results.json", "w", encoding="utf-8") as out_file:
         json.dump([r["parsed"] for r in results], out_file, indent=2, ensure_ascii=False)
     print(" done!")
 
