@@ -11,6 +11,11 @@ OUTPUT_FOLDER = "output/"
 CREDENTIALS_FOLDER = "config/"
 OLLAMA_OUTPUT_FILE = "ollama_output.txt"
 
+
+def get_header(email, name):
+    return next((h['value'] for h in email['payload'].get('headers', []) if h['name'].lower() == name.lower()), "")
+
+
 def main():
     print("=== Starting Pipeline ===")
 
@@ -34,8 +39,8 @@ def main():
     )
     print(" success!")
 
-    # === Step 4: Load query ===
-    print("[4/8] Loading configuration file...", end="")
+    # === Step 4: Load Gmail query ===
+    print("[4/8] Loading Gmail query...", end="")
     with open(f"{INPUT_FOLDER}gmail_query.json") as q:
         gmail_query = json.load(q)
     print(" done!")
@@ -59,14 +64,12 @@ def main():
     print("    Extracting email subjects and bodies...", end="")
     emails_to_parse = []
     for email in emails:
-        headers = email['payload'].get('headers', [])
-        subject = next((h['value'] for h in headers if h['name'].lower() == 'subject'), "")
+        subject = get_header(email, "subject")
 
-        body = ""
-        for part in email['payload'].get('parts', []):
-            if part['mimeType'] == 'text/html':
-                body = part['body'].get('data', '')
-                break
+        body = next(
+            (part['body'].get('data', '') for part in email['payload'].get('parts', []) if part['mimeType'] == 'text/html'),
+            ''
+        )
 
         if not body:
             continue
@@ -82,7 +85,15 @@ def main():
 
     results = []
 
-    # === Step 6: Process emails with Ollama ===
+    # === Step 6: Load prompt template once ===
+    print("[6/8] Loading prompt template...", end="")
+    with open(f"{INPUT_FOLDER}email_parse_prompt.txt") as f:
+        prompt_template = f.read()
+    print(" done!")
+
+    # Prepare batch log
+    logs = []
+
     print("[6/8] Processing emails with Ollama...")
     for idx, email in enumerate(emails_to_parse, start=1):
         print(f"\n  → Processing email {idx}/{len(emails_to_parse)}")
@@ -92,17 +103,10 @@ def main():
         clean_email = preprocess_email(email["subject"], email["body"])
         print(" done!")
 
-        # Load prompt template
-        print("    - Loading prompt template...", end="")
-        with open(f"{INPUT_FOLDER}email_parse_prompt.txt") as f:
-            prompt_template = f.read()
-        print(" done!")
-
         # Build final prompt
         full_prompt = f"{prompt_template}\n\nInput email:\n{json.dumps([clean_email], indent=2)}"
 
         # Prepare payload for Ollama
-        url = "http://localhost:11434/v1/completions"
         payload = {
             "model": "gemma3:1b",
             "prompt": full_prompt,
@@ -111,59 +115,49 @@ def main():
         }
 
         print(f"    - Sending to Ollama (model={payload['model']})...", end="")
-        response = requests.post(url, json=payload)
-        print(" sent!")
-
-        print("    - Validating Ollama response...", end="")
+        response = requests.post("http://localhost:11434/v1/completions", json=payload)
         response.raise_for_status()
         data = response.json()
-        print(" valid!")
+        print(" sent and valid!")
 
         # Extract output text
         output_text = data["choices"][0]["text"]
 
         # Parse JSON
         print("    - Parsing Ollama JSON output...", end="")
-        result = extract_json_array(output_text)
-        if result:
+        parsed_result = extract_json_array(output_text)
+        if parsed_result:
             results.append({
-                "parsed": result[0],
+                "parsed": parsed_result[0],
                 "email": clean_email
             })
             print(" success!")
         else:
             print(" failed! Skipping this email.")
 
-        # Log prompt & output for debugging
-        print(f"    - Logging prompt and output to {OLLAMA_OUTPUT_FILE}...", end="")
-        with open(OLLAMA_OUTPUT_FILE, "a", encoding="utf-8") as log_file:
-            log_file.write("=== EMAIL ===\n")
-            log_file.write(json.dumps(clean_email, indent=2))
-            log_file.write("\n--- OLLAMA OUTPUT ---\n")
-            log_file.write(output_text + "\n\n")
-        print(" done!")
+        # Add to batch log
+        logs.append(f"=== EMAIL ===\n{json.dumps(clean_email, indent=2)}\n--- OLLAMA OUTPUT ---\n{output_text}\n\n")
+
+    # Write logs once
+    print(f"    - Writing all logs to {OLLAMA_OUTPUT_FILE}...", end="")
+    with open(OLLAMA_OUTPUT_FILE, "w", encoding="utf-8") as log_file:
+        log_file.writelines(logs)
+    print(" done!")
 
     # === Step 7: Send data to Notion ===
     print("\n[7/8] Sending parsed results to Notion...")
     for idx, result in enumerate(results, start=1):
         print(f"  → Sending record {idx}/{len(results)} to Notion...")
 
-        job_data = result["parsed"]
+        job_data = {**{"company": "Unknown", "position": "Unknown", "link": None}, **result["parsed"]}
         clean_email = result["email"]
-
-        # Ensure required fields
-        job_data.setdefault("company", "Unknown")
-        job_data.setdefault("position", "Unknown")
-        job_data.setdefault("link", None)
 
         if job_data['company'] == "Unknown" and job_data['position'] == "Unknown":
             print("    Skipped: Insufficient data (missing company & position).")
             continue
 
-        # Remove "links" key before sending the email content
         email_filtered = {k: v for k, v in clean_email.items() if k != "links"}
 
-        # Send to Notion
         status, response = add_to_notion(
             token=config["notion_token"],
             database_id=config["notion_database_id"],
