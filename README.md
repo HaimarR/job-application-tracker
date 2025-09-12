@@ -21,7 +21,8 @@ This project integrates **Gmail API**, **Ollama (LLM)**, and **Notion API** to c
   - [5. Configure Gmail OAuth](#5-configure-gmail-oauth)
   - [6. Configure Notion Integration](#6-configure-notion-integration)
   - [7. Set Up `config.json`](#7-set-up-configjson)
-  - [8. Run the Project](#8-run-the-project)
+  - [8. Inspect inputs in `input/`](#8-inspect-inputs-in-input)
+  - [9. Run the Project](#9-run-the-project)
 - [Project Flowchart](#project-flowchart)
 - [Future Plans / TODO](#future-plans--todo)
 - [License](#license)
@@ -154,9 +155,9 @@ This project uses Gmail's OAuth 2.0 to access your inbox securely.
 4. Create **OAuth 2.0 Client ID**:
     - Application Type: `Desktop`
     - Download the `credentials.json` file.
-5. Save the file in your project root, e.g., `gmail_credentials.json`.
+5. Save the file in your config folder (default: `config/`), e.g., `credentials.json`.
 
-The first time you run the project, it will generate a `gmail_token.json` file automatically after authentication.
+The first time you run the project, it will generate a `token.json` file automatically after authentication.
 
 ------------------------------------------------------------------------
 
@@ -173,36 +174,39 @@ The first time you run the project, it will generate a `gmail_token.json` file a
 
 ### 7. Set Up `config.json`
 
-Create a `config.json` file in the project root:
+Create a `config.json` file in your config folder (default: `config/`):
 
 ``` json
 {
-  "gmail_credentials": "gmail_credentials.json",
-  "gmail_token": "gmail_token.json",
+  "gmail_credentials": "credentials.json",
+  "gmail_token": "token.json",
   "notion_token": "YOUR_NOTION_TOKEN",
-  "notion_database_id": "YOUR_NOTION_DATABASE_ID",
-  "email_search_queries": [
-    "subject:(application OR interview OR job)",
-    "from:(jobs@example.com)"
-  ],
-  "base_exclusions": [
-    "unsubscribe",
-    "no-reply"
-  ]
+  "notion_database_id": "YOUR_NOTION_DATABASE_ID"
 }
 ```
+
+------------------------------------------------------------------------
+
+### 8. Inspect inputs in `input/`
+
+The query used to fetch emails is in `input/gmail_query.json`:
 
 - **`email_search_queries`**: Keywords used to filter job-related emails.
 - **`base_exclusions`**: Words to ignore, such as newsletters or spam.
 
+You can configure this query as you wish. See [the Google API Docs](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list?apix_params=%7B%22userId%22%3A%22me%22%2C%22q%22%3A%22application%20newer_than%3A7d%22%7D).
+
+The prompt passed to the Ollama model is in `input/email_parse_prompt.txt`.
+The cleaned email is then appended to the prompt before being sent to the model.
+
 ------------------------------------------------------------------------
 
-### 8. Run the Project
+### 9. Run the Project
 
 Once everything is configured:
 
 ``` bash
-python main.py
+python src/main.py
 ```
 
 ------------------------------------------------------------------------
