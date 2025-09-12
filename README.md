@@ -24,12 +24,12 @@ This project integrates **Gmail API**, **Ollama (LLM)**, and **Notion API** to c
   - [8. Inspect inputs in `input/`](#8-inspect-inputs-in-input)
   - [9. Run the Project](#9-run-the-project)
 - [Project Flowchart](#project-flowchart)
-- [Future Plans / TODO](#future-plans--todo)
+- [Future Plans](#future-plans)
 - [License](#license)
 
 ------------------------------------------------------------------------
 
-## Why This Project Exists {#why-this-project-exists}
+## Why This Project Exists
 
 As a **software engineering student and aspiring SQA engineer**, I wanted to solve a problem I face personally:\
 keeping track of dozens of job applications and related emails.
@@ -43,7 +43,7 @@ This project automates that process, allowing me to:
 
 ------------------------------------------------------------------------
 
-## Features {#features}
+## Features
 
 - **Automated email fetching**\
     Uses Gmail API to fetch recent job application emails.
@@ -61,7 +61,7 @@ This project automates that process, allowing me to:
 
 ------------------------------------------------------------------------
 
-## Tech Stack {#tech-stack}
+## Tech Stack
 
 | Component       | Technology                                                   |
 |-----------------------------------------|-------------------------------|
@@ -74,7 +74,7 @@ This project automates that process, allowing me to:
 
 ------------------------------------------------------------------------
 
-## Getting Started {#getting-started}
+## Getting Started
 
 Follow these steps to set up and run the project on your machine.
 
@@ -211,7 +211,7 @@ python src/main.py
 
 ------------------------------------------------------------------------
 
-## Project Flowchart {#project-flowchart}
+## Project Flowchart
 
 Here's what happens under the hood:
 
@@ -256,7 +256,7 @@ flowchart TD
 
 ------------------------------------------------------------------------
 
-## Future Plans / TODO
+## Future Plans
 
 Here’s what’s next for this project:
 
@@ -287,7 +287,7 @@ Here’s what’s next for this project:
 
 ------------------------------------------------------------------------
 
-## License {#license}
+## License
 
 This project is licensed under the [MIT License](LICENSE).
 
